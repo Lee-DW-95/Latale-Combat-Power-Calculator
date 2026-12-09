@@ -616,7 +616,11 @@ function applyEquipDelta(stats, displayKey, baseKey, addedFromEquip, addedPctFro
   const newBase = effectiveBase + addedFromEquip;
   const newPct = currentPct + addedPctFromEquip / 100;
   const newDisplay = newBase * (1 + newPct);
-  return newDisplay - display;
+  // 변화가 없으면 정확히 0 — 아래 뺄셈의 부동소수점 오차(예: 11838 → 11837.999…)가
+  // BP 내림(floor)에서 수백 단위 감소로 번지지 않게 한다.
+  if (!addedFromEquip && !addedPctFromEquip) return 0;
+  // 오차가 floor 경계를 넘지 않도록 소수 6자리로 정리
+  return Math.round((newDisplay - display) * 1e6) / 1e6;
 }
 
 /**
