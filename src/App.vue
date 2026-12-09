@@ -12,13 +12,17 @@ import StatInputForm from './components/StatInputForm.vue';
 import CollapsibleSection from './components/CollapsibleSection.vue';
 import BpSummaryBar from './components/BpSummaryBar.vue';
 import EfficiencyPanel from './components/EfficiencyPanel.vue';
+import TargetBpPanel from './components/TargetBpPanel.vue';
 import MemorialLoadoutPanel from './components/MemorialLoadoutPanel.vue';
 import SpecupAdvisorPanel from './components/SpecupAdvisorPanel.vue';
 import RuneWordLoadoutPanel from './components/RuneWordLoadoutPanel.vue';
 import RelicActivePanel from './components/RelicActivePanel.vue';
 import EquipmentCompare from './components/EquipmentCompare.vue';
 import ResultDisplay from './components/ResultDisplay.vue';
+import EquipCandidateRanking from './components/EquipCandidateRanking.vue';
 import CharacterList from './components/CharacterList.vue';
+import GrowthPanel from './components/GrowthPanel.vue';
+import CharacterCompare from './components/CharacterCompare.vue';
 import DarkModeToggle from './components/DarkModeToggle.vue';
 import InstallBanner from './components/InstallBanner.vue';
 import TabLoading from './components/TabLoading.vue';
@@ -722,11 +726,15 @@ const savedTimeLabel = computed(() => {
           <!-- 좌측: 입력 + 비교 + 결과 — 섹션별 아코디언 (열림 상태 localStorage 유지) -->
           <div class="space-y-4">
             <CollapsibleSection id="statInput" title="⚔️ 캐릭터 T창 정보">
-              <StatInputForm v-model="stats" :battle-power="battlePower" />
+              <StatInputForm v-model="stats" :battle-power="battlePower" :show-penetration="canSeeRestricted" />
             </CollapsibleSection>
 
             <CollapsibleSection id="efficiency" title="⚡ 효율 분석" :default-open="false">
               <EfficiencyPanel :stats="panelStats" mode="efficiency" />
+            </CollapsibleSection>
+
+            <CollapsibleSection id="targetBp" title="🎯 목표 전투력까지" :default-open="false">
+              <TargetBpPanel :stats="panelStats" />
             </CollapsibleSection>
 
             <CollapsibleSection id="awakening" title="💎 각성석 종합 환산" :default-open="false">
@@ -759,6 +767,7 @@ const savedTimeLabel = computed(() => {
                   @reset="resetEquipment"
                 />
                 <ResultDisplay :result="result" :type="stats.type" />
+                <EquipCandidateRanking :stats="panelStats" :old-equip="oldEquip" v-model:new-equip="newEquip" />
               </div>
             </CollapsibleSection>
           </div>
@@ -772,6 +781,12 @@ const savedTimeLabel = computed(() => {
                 :current-memorials="memorials"
                 :current-runeword="runeword"
               />
+            </CollapsibleSection>
+            <CollapsibleSection id="growth" title="📈 성장 기록">
+              <GrowthPanel :character="activeCharacter" :current-stats="stats" />
+            </CollapsibleSection>
+            <CollapsibleSection id="characterCompare" title="⚖️ 캐릭터 비교" :default-open="false">
+              <CharacterCompare :current-stats="stats" />
             </CollapsibleSection>
           </aside>
         </div>

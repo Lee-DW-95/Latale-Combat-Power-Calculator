@@ -101,6 +101,10 @@ export const api = {
   deleteCharacter: (id) =>
     request(`/characters/${id}`, { method: 'DELETE', auth: true }),
 
+  // 본인 캐릭터 변경 이력 (최신순, 최대 500건) — 성장 기록 그래프가 쓴다.
+  characterHistory: (id, limit = 500) =>
+    request(`/characters/${id}/history?limit=${limit}`, { auth: true }),
+
   // ── Admin (users.admin 전용) ──
   adminHistory: ({ limit = 50, beforeId, q } = {}) => {
     const params = new URLSearchParams({ limit: String(limit) });

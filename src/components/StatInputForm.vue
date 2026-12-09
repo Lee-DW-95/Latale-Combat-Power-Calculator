@@ -12,11 +12,18 @@ import { STAT_FIELD_DEFS, BASE_FIELD_DEFS } from '../data/statLabels.js';
 import { fmt as formatBP } from '../utils/format.js';
 import NumInput from './NumInput.vue';
 import TchangImportDialog from './TchangImportDialog.vue';
+import { diffStats, fmtSigned, fmtStat } from '../utils/statDiff.js';
 
 const props = defineProps({
   modelValue: { type: Object, required: true },
   battlePower: { type: Number, default: 0 },
+  // 관통력은 전투력 계산에 쓰이지 않고(99 고정) 대미지 탭에서만 쓴다 — 대미지 탭이 안 보이는 계정에는 숨긴다.
+  showPenetration: { type: Boolean, default: true },
 });
+
+const visibleStatDefs = computed(() =>
+  props.showPenetration ? STAT_FIELD_DEFS : STAT_FIELD_DEFS.filter((d) => d.key !== '관통'),
+);
 const emit = defineEmits(['update:modelValue']);
 
 const stats = computed({
@@ -54,8 +61,14 @@ function openImport(blob = null) {
   importBlob.value = blob;
   importOpen.value = true;
 }
+// 캡처 적용 직후 변화 요약 — 이미 값이 있던 캐릭터에 다시 캡처를 덮었을 때만 보여 준다.
+const importSummary = shallowRef(null);
 function applyImport(patch) {
-  emit('update:modelValue', { ...props.modelValue, ...patch });
+  const before = { ...props.modelValue };
+  const after = { ...props.modelValue, ...patch };
+  emit('update:modelValue', after);
+  const d = diffStats(before, after);
+  importSummary.value = d.bpA > 0 && d.rows.length ? d : null;
 }
 function onPagePaste(e) {
   if (importOpen.value || !formEl.value?.offsetParent) return; // 다른 탭이면 무시
@@ -121,6 +134,16 @@ const anyConditionalActive = computed(
 );
 
 // 조건부 값은 있는데 하나도 활성/가동률이 없는 상태 — 체험 유도 힌트 노출
+// ── 선택 입력 묶음 접기 — 값이 하나라도 있으면 펼친 채로, 비어 있으면 접어서 첫 화면을 짧게 둔다.
+//   사용자가 직접 열고 닫으면 그 선택을 따른다 (null = 아직 손대지 않음).
+const hasConditionalValues = computed(() =>
+  ['백어택', '근거리', '상태대미지'].some((k) => Number(props.modelValue[k] || 0) > 0),
+);
+const baseOpenChoice = ref(null);
+const condOpenChoice = ref(null);
+const baseOpen = computed(() => baseOpenChoice.value ?? baseFilledCount.value > 0);
+const condOpen = computed(() => condOpenChoice.value ?? hasConditionalValues.value);
+
 const conditionalIdleWithValues = computed(
   () =>
     !anyConditionalActive.value &&
@@ -202,6 +225,45 @@ const BREAKDOWN_CARDS = [
       </button>
     </div>
     <TchangImportDialog v-model="importOpen" :stats="modelValue" :initial-blob="importBlob" @apply="applyImport" />
+    <!-- 재캡처 변화 요약 — 무엇이 얼마나 바뀌어 전투력이 얼마나 달라졌는지 -->
+    <div
+      v-if="importSummary"
+      class="mb-3 rounded-lg ring-1 ring-cyan-200 dark:ring-cyan-800 bg-cyan-50/60 dark:bg-cyan-900/15 px-3 py-2.5"
+      role="status"
+    >
+      <div class="flex items-start justify-between gap-2">
+        <p class="text-sm text-stone-800 dark:text-stone-100">
+          캡처를 적용했습니다 · 전투력
+          <strong
+            :class="importSummary.bpDiff > 0 ? 'text-emerald-600 dark:text-emerald-400' : importSummary.bpDiff < 0 ? 'text-rose-600 dark:text-rose-400' : ''"
+            class="tabular-nums"
+          >
+            {{ fmtSigned(importSummary.bpDiff) }}
+            ({{ importSummary.bpDiffPct >= 0 ? '+' : '' }}{{ importSummary.bpDiffPct.toFixed(2) }}%)
+          </strong>
+        </p>
+        <button
+          type="button"
+          @click="importSummary = null"
+          class="shrink-0 text-xs text-stone-500 hover:text-stone-800 dark:hover:text-stone-200"
+          aria-label="변화 요약 닫기"
+        >
+          닫기
+        </button>
+      </div>
+      <ul class="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5 text-xs tabular-nums">
+        <li v-for="r in importSummary.rows" :key="r.key" class="flex justify-between gap-2">
+          <span class="text-stone-600 dark:text-stone-300 truncate">{{ r.label }}</span>
+          <span class="shrink-0">
+            <span class="text-stone-400">{{ fmtStat(r.a) }} →</span>
+            {{ fmtStat(r.b) }}
+            <span :class="r.diff > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+              ({{ fmtSigned(r.diff) }})
+            </span>
+          </span>
+        </li>
+      </ul>
+    </div>
     <!-- ── 헤더: 계산된 전투력 + 실측 검증 (제목은 아코디언 바가 담당) ── -->
     <header class="flex flex-wrap items-start justify-between gap-3 mb-4">
       <!-- 실측 전투력 검증 — 게임 T창 표시 전투력을 넣으면 오차를 보여준다 -->
@@ -303,7 +365,7 @@ const BREAKDOWN_CARDS = [
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
       <label
-        v-for="def in STAT_FIELD_DEFS"
+        v-for="def in visibleStatDefs"
         :key="def.key"
         class="block"
       >
@@ -358,8 +420,14 @@ const BREAKDOWN_CARDS = [
 
     <!-- ─── 추가 세부정보 (% 옵션 환산용 기본 스탯) ─── -->
     <div class="mt-5 pt-4 border-t border-stone-200 dark:border-stone-700">
-      <header class="flex items-center justify-between mb-1">
+      <button
+        type="button"
+        :aria-expanded="baseOpen"
+        @click="baseOpenChoice = !baseOpen"
+        class="w-full flex items-center justify-between mb-1 text-left"
+      >
         <h3 class="text-sm font-semibold text-stone-700 dark:text-stone-200">
+          <span class="inline-block w-3 text-stone-400 transition-transform" :class="baseOpen ? 'rotate-90' : ''">▶</span>
           📐 추가 세부정보
           <span class="ml-1 text-xs font-normal text-stone-400 dark:text-stone-500">
             (선택 · % 옵션 환산용)
@@ -368,7 +436,8 @@ const BREAKDOWN_CARDS = [
         <span class="text-[11px] text-stone-400 dark:text-stone-500 tabular-nums">
           {{ baseFilledCount }} / {{ BASE_FIELD_DEFS.length }} 입력됨
         </span>
-      </header>
+      </button>
+      <template v-if="baseOpen">
       <p class="text-xs text-stone-500 dark:text-stone-300 mb-3">
         T창 추가 세부정보의 <strong class="text-emerald-600 dark:text-emerald-400">+값(녹색 숫자)</strong> — % 옵션 환산에 쓰입니다.
         <span
@@ -390,20 +459,29 @@ const BREAKDOWN_CARDS = [
           />
         </label>
       </div>
+      </template>
     </div>
 
     <!-- ─── 조건부 대미지 환산 (백어택/근거리/상태이상) ─── -->
     <div class="mt-5 pt-4 border-t border-stone-200 dark:border-stone-700">
-      <header class="flex items-center justify-between mb-2">
+      <button
+        type="button"
+        :aria-expanded="condOpen"
+        @click="condOpenChoice = !condOpen"
+        class="w-full flex items-center justify-between mb-2 text-left"
+      >
         <h3 class="text-sm font-semibold text-stone-700 dark:text-stone-200">
+          <span class="inline-block w-3 text-stone-400 transition-transform" :class="condOpen ? 'rotate-90' : ''">▶</span>
           🎯 조건부 대미지 환산
+          <span class="ml-1 text-xs font-normal text-stone-400 dark:text-stone-500">(선택 · 백어택·근거리·상태이상)</span>
         </h3>
         <span v-if="anyConditionalActive" class="text-xs tabular-nums font-semibold">
           <span class="text-sky-700 dark:text-sky-300">일반 ×{{ expectedMultNormal.toFixed(3) }}</span>
           <span class="mx-1 text-stone-400">/</span>
           <span class="text-rose-700 dark:text-rose-300">보스 ×{{ expectedMultBoss.toFixed(3) }}</span>
         </span>
-      </header>
+      </button>
+      <template v-if="condOpen">
       <p class="text-xs text-stone-500 dark:text-stone-400 mb-2">
         T창 수치와 <strong>가동률</strong>(직타비중 × 조건충족율, 0~100)을 입력하면 기댓값으로 전투력에 환산됩니다.
         직접 타격에만 적용되고 소환은 영향이 없습니다.
@@ -473,6 +551,7 @@ const BREAKDOWN_CARDS = [
           </label>
         </div>
       </div>
+      </template>
     </div>
   </section>
 </template>

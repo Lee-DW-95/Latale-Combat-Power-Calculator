@@ -19,6 +19,8 @@ const recoveryCode = ref('');
 const newPassword = ref('');
 const error = ref('');
 const loading = ref(false);
+// 로그인 실패(401) 횟수 — 실패하면 복구 경로를 오류 문구 바로 아래에 보여 준다.
+const loginFails = ref(0);
 
 // 회원가입 성공 후 보여줄 복구코드 + "메모했음" 확인 체크
 const issuedRecoveryCode = ref('');
@@ -36,6 +38,7 @@ function reset() {
   newPassword.value = '';
   error.value = '';
   loading.value = false;
+  loginFails.value = 0;
   issuedRecoveryCode.value = '';
   acknowledged.value = false;
   copied.value = false;
@@ -93,6 +96,7 @@ async function submitLogin() {
     emit('update:modelValue', false);
   } catch (err) {
     error.value = err.message || '로그인 실패';
+    if (err?.status === 401) loginFails.value += 1;
   } finally {
     loading.value = false;
   }
@@ -234,6 +238,23 @@ const title = computed(() =>
             />
           </label>
           <p v-if="error" class="text-xs text-rose-600 dark:text-rose-400">{{ error }}</p>
+          <!-- 로그인 실패 시 복구 경로 — 하단의 작은 링크만으로는 눈에 띄지 않는다 -->
+          <div
+            v-if="loginFails > 0"
+            class="rounded-md bg-stone-50 dark:bg-stone-900/60 ring-1 ring-stone-200 dark:ring-stone-700 px-3 py-2 text-xs text-stone-600 dark:text-stone-300 space-y-1.5"
+          >
+            <p>닉네임의 띄어쓰기와 비밀번호의 대소문자를 확인해 보세요.</p>
+            <p v-if="loginFails >= 2">
+              비밀번호가 기억나지 않으면 회원가입 때 받은 <strong>복구코드</strong>로 새 비밀번호를 정할 수 있습니다.
+            </p>
+            <button
+              type="button"
+              @click="switchStep('recover')"
+              class="font-semibold text-cyan-700 dark:text-cyan-400 hover:underline"
+            >
+              복구코드로 비밀번호 재설정 →
+            </button>
+          </div>
           <button
             type="submit"
             :disabled="loading"

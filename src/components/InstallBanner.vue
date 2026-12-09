@@ -26,10 +26,22 @@ const isIos =
     (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1));
 
 const dismissed = ref(false);
+// 첫 방문에는 계산기부터 보여 준다 — 방문(탭 세션) 수를 세서 두 번째 방문부터 배너를 띄운다.
+const VISIT_KEY = 'latale.visitCount';
+const VISIT_SESSION_KEY = 'latale.visitCounted';
+const returningVisitor = ref(false);
 try {
   dismissed.value = localStorage.getItem(DISMISS_KEY) === '1';
+  let visits = Number(localStorage.getItem(VISIT_KEY)) || 0;
+  if (!sessionStorage.getItem(VISIT_SESSION_KEY)) {
+    visits += 1;
+    localStorage.setItem(VISIT_KEY, String(visits));
+    sessionStorage.setItem(VISIT_SESSION_KEY, '1');
+  }
+  returningVisitor.value = visits >= 2;
 } catch {
-  /* localStorage 불가 — 매번 노출 허용 */
+  /* storage 불가 — 매번 노출 허용 */
+  returningVisitor.value = true;
 }
 
 // Android/Chrome 의 설치 프롬프트 이벤트 (지원 브라우저에서만 발생)
@@ -55,7 +67,12 @@ onBeforeUnmount(() => {
 
 // iOS 는 안내만 가능하므로 항상 후보, 그 외엔 설치 이벤트가 온 경우만
 const show = computed(
-  () => !dismissed.value && !isStandalone && !isTauriApp && (isIos || deferredPrompt.value),
+  () =>
+    !dismissed.value &&
+    returningVisitor.value &&
+    !isStandalone &&
+    !isTauriApp &&
+    (isIos || deferredPrompt.value),
 );
 
 async function install() {
