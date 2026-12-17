@@ -14,10 +14,12 @@
  *   - singleStage = 노강/풀강 구분이 없는 부위 (캔서 배찌). fullLo/fullHi = lo/hi 로 두고
  *                   UI 에서 풀강 환산 표시를 숨긴다.
  *   - successRates = 부위 고유 성공률 { normal, super }. 없으면 NORMAL_ENCHANT_TYPES 기본값.
+ *   - fullLabel = 최종 단계 표기 (기본 '풀강', 순례자 3종은 '초월'). 화면 문구에만 쓰인다.
  *
  * 카테고리별 풀강 레벨:
  *   노르니르의 눈물 / 플레로마 / 에메랄디아  → Lv4
  *   이카로스의 날개 / 리키모 펠케 / 아마란스 노바 → Lv5
+ *   스텔라리움 (순례자 3종) → Lv5 초월
  */
 
 // ============================================================
@@ -117,6 +119,66 @@ export function rangeFor(opt, stage = 'base', minPct = DEFAULT_BINDING_MIN_PCT) 
 // 일반 장비 인챈트 — 카테고리 → 부위 → 옵션
 // ============================================================
 export const NORMAL_ENCHANT_CATEGORIES = {
+  // ============================================================
+  // 스텔라리움 — 순례자 악세서리 3종 (출처: latale.info/90 인챈트 수치조회, 2026-12-17)
+  //   · Lv2 노강 → Lv3 → Lv4 → Lv5 '초월'. 단계마다 같은 폭으로 평행이동 (×3 = D).
+  //   · 다른 장비와 달리 노강 최소치가 최대치의 약 20% 부터 시작한다 (예: 4,001 ~ 20,000).
+  //     하한 계산(rangeFor)은 max(lo, 하한%) 라 귀속/거래 구분과 무관하게 lo 가 그대로 하한이 된다.
+  // ============================================================
+  '스텔라리움': {
+    name: '스텔라리움',
+    parts: {
+      '순례자의 안경': {
+        name: '순례자의 안경', level: 2, fullLevel: 5, fullLabel: '초월', slotCount: 5,
+        options: [
+          { key: 'vit',     label: '체력 +',              unit: '',  lo: 4001, hi: 20000, fullLo: 10001, fullHi: 26000 },
+          { key: 'hit',     label: '명중률 %',            unit: '%', lo: 21,   hi: 100,   fullLo: 51,    fullHi: 130 },
+          { key: 'main',    label: '근력/마법력 +',       unit: '',  lo: 4001, hi: 20000, fullLo: 10001, fullHi: 26000 },
+          { key: 'fix_pct', label: '고정 대미지 %',       unit: '%', lo: 4,    hi: 15,    fullLo: 7,     fullHi: 18 },
+          { key: 'all',     label: '올스탯 +',            unit: '',  lo: 3001, hi: 15000, fullLo: 7501,  fullHi: 19500 },
+          { key: 'mind',    label: '최소 대미지 %',       unit: '%', lo: 21,   hi: 100,   fullLo: 51,    fullHi: 130 },
+          { key: 'maxd',    label: '최대 대미지 %',       unit: '%', lo: 21,   hi: 100,   fullLo: 51,    fullHi: 130 },
+          { key: 'wpn_pct', label: '무기공격력/속성력 %', unit: '%', lo: 4,    hi: 15,    fullLo: 7,     fullHi: 18 },
+          { key: 'wpn',     label: '무기공격력/속성력 +', unit: '',  lo: 33,   hi: 160,   fullLo: 81,    fullHi: 208 },
+          { key: 'back',    label: '백어택 대미지 %',     unit: '%', lo: 21,   hi: 100,   fullLo: 51,    fullHi: 130 },
+          { key: 'hp_pct',  label: '최대 HP %',           unit: '%', lo: 3,    hi: 10,    fullLo: 6,     fullHi: 13 },
+        ],
+      },
+      '순례자의 스타킹': {
+        name: '순례자의 스타킹', level: 2, fullLevel: 5, fullLabel: '초월', slotCount: 5,
+        options: [
+          { key: 'vit',          label: '체력 +',               unit: '',  lo: 4001, hi: 20000, fullLo: 10001, fullHi: 26000 },
+          { key: 'speed',        label: '이동속도 %',           unit: '%', lo: 17,   hi: 80,    fullLo: 41,    fullHi: 104 },
+          { key: 'main',         label: '근력/마법력 +',        unit: '',  lo: 4001, hi: 20000, fullLo: 10001, fullHi: 26000 },
+          { key: 'fix_pct',      label: '고정 대미지 %',        unit: '%', lo: 4,    hi: 15,    fullLo: 7,     fullHi: 18 },
+          { key: 'all',          label: '올스탯 +',             unit: '',  lo: 3001, hi: 15000, fullLo: 7501,  fullHi: 19500 },
+          { key: 'mind',         label: '최소 대미지 %',        unit: '%', lo: 21,   hi: 100,   fullLo: 51,    fullHi: 130 },
+          { key: 'mind_or_maxd', label: '최소/최대 대미지 %',   unit: '%', lo: 19,   hi: 90,    fullLo: 46,    fullHi: 117 },
+          { key: 'wpn',          label: '무기공격력/속성력 +',  unit: '',  lo: 33,   hi: 160,   fullLo: 81,    fullHi: 208 },
+          { key: 'dom_n',        label: '일반 몬스터 지배력 %', unit: '%', lo: 0.7,  hi: 3.2,   fullLo: 1.9,   fullHi: 4.4, step: 0.1 },
+          { key: 'back',         label: '백어택 대미지 %',      unit: '%', lo: 21,   hi: 100,   fullLo: 51,    fullHi: 130 },
+          { key: 'hp_pct',       label: '최대 HP %',            unit: '%', lo: 3,    hi: 10,    fullLo: 6,     fullHi: 13 },
+        ],
+      },
+      '순례자의 타투': {
+        name: '순례자의 타투', level: 2, fullLevel: 5, fullLabel: '초월', slotCount: 5,
+        options: [
+          { key: 'vit',     label: '체력 +',               unit: '',  lo: 4001, hi: 20000, fullLo: 10001, fullHi: 26000 },
+          { key: 'main',    label: '근력/마법력 +',        unit: '',  lo: 4001, hi: 20000, fullLo: 10001, fullHi: 26000 },
+          { key: 'crit',    label: '크리티컬 대미지 %',    unit: '%', lo: 21,   hi: 100,   fullLo: 51,    fullHi: 130 },
+          { key: 'fix_pct', label: '고정 대미지 %',        unit: '%', lo: 4,    hi: 15,    fullLo: 7,     fullHi: 18 },
+          { key: 'all_pct', label: '올스탯 %',             unit: '%', lo: 4,    hi: 15,    fullLo: 7,     fullHi: 18 },
+          { key: 'all',     label: '올스탯 +',             unit: '',  lo: 3001, hi: 15000, fullLo: 7501,  fullHi: 19500 },
+          { key: 'mind',    label: '최소 대미지 %',        unit: '%', lo: 21,   hi: 100,   fullLo: 51,    fullHi: 130 },
+          { key: 'wpn',     label: '무기공격력/속성력 +',  unit: '',  lo: 33,   hi: 160,   fullLo: 81,    fullHi: 208 },
+          { key: 'dom_b',   label: '보스 몬스터 지배력 %', unit: '%', lo: 0.7,  hi: 3.2,   fullLo: 1.9,   fullHi: 4.4, step: 0.1 },
+          { key: 'back',    label: '백어택 대미지 %',      unit: '%', lo: 21,   hi: 100,   fullLo: 51,    fullHi: 130 },
+          { key: 'hp_pct',  label: '최대 HP %',            unit: '%', lo: 3,    hi: 10,    fullLo: 6,     fullHi: 13 },
+        ],
+      },
+    },
+  },
+
   '아마란스 노바': {
     name: '아마란스 노바',
     parts: {
@@ -457,4 +519,8 @@ export function partKeys(catKey) {
 }
 export function getPart(catKey, partKey) {
   return NORMAL_ENCHANT_CATEGORIES[catKey]?.parts?.[partKey] ?? null;
+}
+// 최종 단계 표기 — 부위에 fullLabel 이 없으면 '풀강'.
+export function fullLabelOf(part) {
+  return part?.fullLabel ?? '풀강';
 }

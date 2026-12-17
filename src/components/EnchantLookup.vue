@@ -3,7 +3,7 @@
 //   - 입력 stage 'base' (Lv2) / 'full' (Lv풀강) 선택
 //   - 행 5개에 옵션·값 입력 → Lv2/Lv풀강 양쪽 환산값과 등급%, 평균 급
 import { computed, ref, watch } from 'vue';
-import { categoryKeys, partKeys, getPart } from '../data/enchantData.js';
+import { categoryKeys, partKeys, getPart, fullLabelOf } from '../data/enchantData.js';
 import { fmt } from '../utils/format.js';
 import { gradeBarColor, rollPctClass } from '../utils/enchantUi.js';
 
@@ -20,6 +20,8 @@ const lookupPartList = computed(() => partKeys(lookupCatKey.value));
 const lookupFullLevel = computed(() => lookupPart.value?.fullLevel ?? '?');
 // 단일 단계 부위(캔서 배찌)는 노강/풀강 환산 자체가 없다 — 입력 단계 토글·풀강 패널을 숨긴다.
 const lookupSingleStage = computed(() => !!lookupPart.value?.singleStage);
+// 최종 단계 표기 — 기본 '풀강', 순례자 3종은 '초월'.
+const lookupFullName = computed(() => fullLabelOf(lookupPart.value));
 
 watch(lookupCatKey, (newCat) => {
   lookupPartKey.value = partKeys(newCat)[0] ?? '';
@@ -98,8 +100,8 @@ function computeLookup() {
           ({{ lookupPartKey }}는 노강/풀강 구분이 없어 환산이 필요 없습니다.)
         </template>
         <template v-else>
-          게임에서 얻은 옵션 값을 입력하면 노강(Lv2) ↔ 풀강(Lv{{ lookupFullLevel }}) 양쪽 환산값과 등급%를 보여줍니다.
-          입력 단계를 노강/풀강 중 골라서 역환산 가능.
+          게임에서 얻은 옵션 값을 입력하면 노강(Lv2) ↔ {{ lookupFullName }}(Lv{{ lookupFullLevel }}) 양쪽 환산값과 등급%를 보여줍니다.
+          입력 단계를 노강/{{ lookupFullName }} 중 골라서 역환산 가능.
         </template>
       </p>
 
@@ -171,7 +173,7 @@ function computeLookup() {
                 : 'ring-1 ring-stone-300 dark:ring-stone-600 text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-700',
             ]"
           >
-            풀강 (Lv{{ lookupFullLevel }})
+            {{ lookupFullName }} (Lv{{ lookupFullLevel }})
           </button>
         </div>
       </div>
@@ -253,7 +255,7 @@ function computeLookup() {
         class="rounded-xl bg-white dark:bg-stone-800/60 ring-1 ring-emerald-300 dark:ring-emerald-700 p-5"
       >
         <h3 class="text-base font-bold text-emerald-700 dark:text-emerald-300 mb-3">
-          [풀강] ★★★ Lv{{ lookupResult.full.level }} {{ lookupResult.partName }}
+          [{{ lookupFullName }}] ★★★ Lv{{ lookupResult.full.level }} {{ lookupResult.partName }}
         </h3>
         <div class="space-y-3">
           <div v-for="(r, i) in lookupResult.full.rows" :key="i">

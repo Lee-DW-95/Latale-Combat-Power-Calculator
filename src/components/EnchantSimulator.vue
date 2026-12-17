@@ -15,6 +15,7 @@ import {
   enchantMinPct,
   effectiveSuccessRate,
   rangeFor,
+  fullLabelOf,
 } from '../data/enchantData.js';
 import {
   tryNormalEnchant,
@@ -64,6 +65,8 @@ const normalSuccessRate = computed(() =>
 );
 // 노강/풀강 구분이 없는 부위 (캔서 배찌) — 풀강 환산 UI 를 전부 감춘다.
 const normalSingleStage = computed(() => !!normalPart.value?.singleStage);
+// 최종 단계 표기 — 기본 '풀강', 순례자 3종은 '초월'.
+const fullName = computed(() => fullLabelOf(normalPart.value));
 // 신화 + 슈퍼/특별 조합은 성공률이 이미 100% 라 망치만 더 쓰는 낭비
 const normalMythicWastefulType = computed(
   () => normalMythicOn.value && normalEnchantType.value !== 'normal',
@@ -458,7 +461,7 @@ const avgSlotsGrade = computed(() => {
       <template #summary>
         장비 인챈트(실패 시 파괴)와 특수장비 인챈트(레벨 강화)를 시뮬합니다. 비공식 확률이라 실제와 다를 수 있습니다.
       </template>
-      <p>장비 인챈트: 일반 50% / 슈퍼 60%. 성공 시 옵션 1슬롯, 실패 시 파괴. 5슬롯이면 풀강.</p>
+      <p>장비 인챈트: 일반 50% / 슈퍼 60%. 성공 시 옵션 1슬롯, 실패 시 파괴. 5슬롯이면 풀강 (순례자 3종은 Lv5 초월).</p>
       <p>캔서 배찌: 일반 40% / 슈퍼 50%. 노강·풀강 구분 없이 5슬롯이 완성.</p>
       <p>특수장비: 옵션 슬롯 5개, 각각 Lv.1 → Lv.5. 레벨별 재료·Ely 비용.</p>
     </InfoNote>
@@ -639,12 +642,12 @@ const avgSlotsGrade = computed(() => {
       <!-- ② 1회 시뮬 / 풀강 시뮬 — 모든 결과(슬롯·로그·통계) 한 섹션에 -->
       <section class="rounded-xl bg-white dark:bg-stone-800/60 ring-1 ring-cyan-300 dark:ring-cyan-700 p-5">
         <h2 class="text-lg font-bold text-cyan-700 dark:text-cyan-300 mb-1">
-          🔨 옵션 굴려보기 / {{ normalSingleStage ? '완성' : '풀강' }} 비용 분석
+          🔨 옵션 굴려보기 / {{ normalSingleStage ? '완성' : fullName }} 비용 분석
         </h2>
         <p class="text-xs text-stone-500 dark:text-stone-400 mb-4">
           1개 옵션을 골라 굴려본 뒤 슬롯·로그를 확인하거나,
-          {{ normalSingleStage ? `${normalSlotMax}슬롯` : '풀강' }} 1회 자동 시뮬(체험),
-          {{ normalSingleStage ? '완성' : '풀강' }} 평균 분석(통계)을 실행합니다.
+          {{ normalSingleStage ? `${normalSlotMax}슬롯` : fullName }} 1회 자동 시뮬(체험),
+          {{ normalSingleStage ? '완성' : fullName }} 평균 분석(통계)을 실행합니다.
         </p>
 
         <!-- 옵션 선택 -->
@@ -656,7 +659,7 @@ const avgSlotsGrade = computed(() => {
               (노강/풀강 구분 없음 — {{ normalSlotMax }}슬롯을 채우면 완성)
             </template>
             <template v-else>
-              (인챈트는 Lv2에서 진행, 5슬롯 채우면 풀강 = Lv{{ normalPart?.fullLevel ?? '?' }} 환산)
+              (인챈트는 Lv2에서 진행, 5슬롯 채우면 {{ fullName }} = Lv{{ normalPart?.fullLevel ?? '?' }} 환산)
             </template>
           </span>
         </div>
@@ -686,7 +689,7 @@ const avgSlotsGrade = computed(() => {
               <div
                 v-if="!normalSingleStage"
                 class="text-[10px] tabular-nums text-emerald-600 dark:text-emerald-400 opacity-80"
-              >풀강 {{ fullRangeText(opt) }}</div>
+              >{{ fullName }} {{ fullRangeText(opt) }}</div>
               <div
                 v-else-if="recText(opt)"
                 class="text-[10px] tabular-nums text-orange-600 dark:text-orange-400 opacity-90"
@@ -713,7 +716,7 @@ const avgSlotsGrade = computed(() => {
             :disabled="normalIsFull || !nextAvailableOption"
             class="rounded-lg ring-1 ring-cyan-400 dark:ring-cyan-600 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-50 dark:hover:bg-cyan-950/30 disabled:opacity-40 disabled:cursor-not-allowed px-4 py-2.5 text-sm font-semibold transition text-left"
           >
-            <div>⚡ {{ normalSingleStage ? `${normalSlotMax}슬롯` : '풀강' }} 1회 자동 (체험)</div>
+            <div>⚡ {{ normalSingleStage ? `${normalSlotMax}슬롯` : fullName }} 1회 자동 (체험)</div>
             <div class="text-[11px] mt-0.5 opacity-90 font-normal">{{ normalSlotMax }}슬롯 채울 때까지 다른 옵션 자동 순회</div>
           </button>
           <button
@@ -722,7 +725,7 @@ const avgSlotsGrade = computed(() => {
             :disabled="normalIsAnalyzing"
             class="rounded-lg ring-1 ring-emerald-400 dark:ring-emerald-600 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 disabled:opacity-40 disabled:cursor-not-allowed px-4 py-2.5 text-sm font-semibold transition text-left"
           >
-            <div>{{ normalIsAnalyzing ? '⏳ 분석 중...' : `📊 ${normalSingleStage ? '완성' : '풀강'} 평균 분석 (2,000회)` }}</div>
+            <div>{{ normalIsAnalyzing ? '⏳ 분석 중...' : `📊 ${normalSingleStage ? '완성' : fullName} 평균 분석 (2,000회)` }}</div>
             <div class="text-[11px] mt-0.5 opacity-90 font-normal">2,000회 시뮬 평균 — 옵션 선택 무관, {{ normalSlotMax }}슬롯 채우는 비용</div>
           </button>
         </div>
@@ -757,7 +760,7 @@ const avgSlotsGrade = computed(() => {
                   : 'ring-1 ring-emerald-400 dark:ring-emerald-600 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30',
               ]"
             >
-              {{ showFullConversion ? `🔄 풀강 (${fullStageLabel}) 환산 중` : `🔄 풀강 (${fullStageLabel}) 환산 보기` }}
+              {{ showFullConversion ? `🔄 ${fullName} (${fullStageLabel}) 환산 중` : `🔄 ${fullName} (${fullStageLabel}) 환산 보기` }}
             </button>
             <span class="text-[11px] text-stone-500 dark:text-stone-400">
               {{ normalSlots.length }}/{{ normalSlotMax }} 슬롯 — {{ fullStageLabel }} 환산값으로 전환 가능
@@ -820,9 +823,9 @@ const avgSlotsGrade = computed(() => {
               class="rounded-lg bg-white dark:bg-stone-800 ring-1 ring-emerald-300 dark:ring-emerald-700 p-4"
             >
               <h4 class="text-sm font-bold text-emerald-700 dark:text-emerald-300 mb-3">
-                <span v-if="normalIsFull">[풀강] ★★★ </span>{{ fullStageLabel }} {{ normalPartKey }}
+                <span v-if="normalIsFull">[{{ fullName }}] ★★★ </span>{{ fullStageLabel }} {{ normalPartKey }}
                 <span v-if="!normalIsFull" class="text-[11px] font-normal text-stone-500 dark:text-stone-400">
-                  ({{ normalSlots.length }}/{{ normalSlotMax }} 슬롯, 풀강 환산값 미리보기)
+                  ({{ normalSlots.length }}/{{ normalSlotMax }} 슬롯, {{ fullName }} 환산값 미리보기)
                 </span>
               </h4>
               <div class="space-y-3">
@@ -890,10 +893,10 @@ const avgSlotsGrade = computed(() => {
           class="rounded-lg bg-emerald-50/40 dark:bg-emerald-950/15 ring-1 ring-emerald-300 dark:ring-emerald-700 p-4"
         >
           <h3 class="text-sm font-bold text-emerald-700 dark:text-emerald-300 mb-1">
-            📊 {{ normalSingleStage ? '완성' : '풀강' }} 도달 통계 — {{ normalCurType.name }} ({{ pct(normalSuccessRate) }}<template v-if="normalMythicOn">, 신화</template>)
+            📊 {{ normalSingleStage ? '완성' : fullName }} 도달 통계 — {{ normalCurType.name }} ({{ pct(normalSuccessRate) }}<template v-if="normalMythicOn">, 신화</template>)
           </h3>
           <p class="text-xs text-stone-500 dark:text-stone-400 mb-3">
-            {{ normalPartKey }} 1개를 {{ normalSlotMax }}슬롯{{ normalSingleStage ? '' : ' 풀강' }}까지 채우는 데 걸리는 시도/망치/Ely/파괴 분포 ({{ fmt(normalStats.runs) }}회 시뮬).
+            {{ normalPartKey }} 1개를 {{ normalSlotMax }}슬롯{{ normalSingleStage ? '' : ` ${fullName}` }}까지 채우는 데 걸리는 시도/망치/Ely/파괴 분포 ({{ fmt(normalStats.runs) }}회 시뮬).
           </p>
 
           <div class="overflow-x-auto">
